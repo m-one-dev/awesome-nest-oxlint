@@ -63,6 +63,28 @@ ruleTester.run('no-dto-direct-instantiation', noDtoDirectInstantiation, {
       `,
     },
     {
+      name: 'valid: new on a class in the allow option',
+      filename,
+      code: `
+        class PageDto {}
+        declare const data: any;
+        declare const meta: any;
+        const page = new PageDto(data, meta);
+      `,
+      options: [{ allow: ['PageDto'] }],
+    },
+    {
+      name: 'valid: plainToInstance on a class in the allow option',
+      filename,
+      code: `
+        declare function plainToInstance<T>(cls: any, data: any): T;
+        class PageDto {}
+        declare const data: any;
+        const r = plainToInstance(PageDto, data);
+      `,
+      options: [{ allow: ['PageDto'] }],
+    },
+    {
       name: 'valid: plainToInstance(this, data) inside BaseDto.create',
       filename,
       code: `
@@ -100,6 +122,17 @@ ruleTester.run('no-dto-direct-instantiation', noDtoDirectInstantiation, {
         declare const entity: any;
         const dto = new FooDto(entity);
       `,
+      errors: [{ messageId: 'noNewWithEntity', data: { name: 'FooDto' } }],
+    },
+    {
+      name: 'invalid: new on a class not in the allow option',
+      filename,
+      code: `
+        class FooDto {}
+        declare const entity: any;
+        const dto = new FooDto(entity);
+      `,
+      options: [{ allow: ['PageDto'] }],
       errors: [{ messageId: 'noNewWithEntity', data: { name: 'FooDto' } }],
     },
     {
