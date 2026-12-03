@@ -9,6 +9,9 @@ const filename = path.join(fixturesDir, 'naming-convention.ts');
 
 const ruleTester = new RuleTester();
 
+/** A test case's rule options, as oxlint's RuleTester takes them. */
+type TestOptions = NonNullable<RuleTester.ValidTestCase['options']>;
+
 // The options .oxlintrc.json gives the rule, carried over from eslint.config.ts's @typescript-eslint/naming-convention.
 const WORKSPACE_OPTIONS = [
   {
@@ -713,7 +716,8 @@ const IGNORED_FILTER = { match: false, regex: '.gnored' };
 
 interface IGeneratedCases {
   readonly code: readonly string[];
-  readonly options: { readonly selector: string; readonly modifiers?: readonly string[] };
+  // Mutable arrays: the options go to oxlint's RuleTester as JSON (`JsonValue[]`), which takes no readonly array.
+  readonly options: { readonly selector: string; readonly modifiers?: string[] };
   /** typescript-eslint asserts the message data only for individual selectors. */
   readonly label?: string;
 }
@@ -862,9 +866,9 @@ const GENERATED_CASES: readonly IGeneratedCases[] = [
 ];
 
 type GeneratedOptions = IGeneratedCases['options'] & {
-  readonly format: readonly Format[];
+  readonly format: Format[];
   readonly leadingUnderscore?: 'forbid';
-  readonly prefix?: readonly string[];
+  readonly prefix?: string[];
 };
 
 /**
@@ -877,7 +881,7 @@ function generatedCode(cases: IGeneratedCases, name: string, options: GeneratedO
   return `// ${JSON.stringify(options)}\n${lines.join('\n')}`;
 }
 
-function generatedOptions(options: GeneratedOptions): unknown[] {
+function generatedOptions(options: GeneratedOptions): TestOptions {
   return [{ ...options, filter: IGNORED_FILTER }];
 }
 
@@ -953,7 +957,7 @@ ruleTester.run('naming-convention: typescript-eslint generated cases', namingCon
 
 describe('naming-convention options', () => {
   /** The error oxlint raises for the options, or undefined when it accepts them. */
-  function optionsError(options: readonly unknown[]): string | undefined {
+  function optionsError(options: Readonly<TestOptions>): string | undefined {
     const { describe: suite, it: test } = RuleTester;
 
     // Run the case here, inside this test, rather than registering one.

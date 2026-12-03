@@ -8,6 +8,11 @@ type MessageIds =
   | 'noNewWithEntity'
   | 'noPlainToInstance';
 
+export interface Options {
+  /** Class names never reported, for `new X(...)` or `plainToInstance(X, ...)`. */
+  allow?: string[];
+}
+
 const PLAIN_TO_INSTANCE = 'plainToInstance';
 
 function endsWithDto(name: string): boolean {
@@ -81,7 +86,7 @@ function findEnclosingStaticCreate(
   return null;
 }
 
-export const noDtoDirectInstantiation = createRule<[], MessageIds>({
+export const noDtoDirectInstantiation = createRule<[Options], MessageIds>({
   name: 'no-dto-direct-instantiation',
   meta: {
     type: 'problem',
@@ -98,11 +103,23 @@ export const noDtoDirectInstantiation = createRule<[], MessageIds>({
       noPlainToInstance:
         "Do not call 'plainToInstance({{name}}, ...)'. Use '{{name}}.create(...)' so validation runs.",
     },
-    schema: [],
-    defaultOptions: [],
+    schema: [
+      {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          allow: {
+            type: 'array',
+            items: { type: 'string', minLength: 1 },
+          },
+        },
+      },
+    ],
+    defaultOptions: [{ allow: [] }],
   },
-  create(context) {
+  create(context, [rawOptions]) {
     const sourceCode = context.sourceCode;
+    const allowed = new Set(rawOptions.allow ?? []);
 
     function isInsideOwnStaticCreate(
       node: TSESTree.Node,
@@ -115,7 +132,7 @@ export const noDtoDirectInstantiation = createRule<[], MessageIds>({
     return {
       NewExpression(node) {
         const name = getNewExpressionTargetName(node);
-        if (!name) {
+        if (!name || allowed.has(name)) {
           return;
         }
         if (isInsideOwnStaticCreate(node, name)) {
@@ -155,7 +172,7 @@ export const noDtoDirectInstantiation = createRule<[], MessageIds>({
           return;
         }
         const { dtoName } = target;
-        if (isInsideOwnStaticCreate(node, dtoName)) {
+        if (allowed.has(dtoName) || isInsideOwnStaticCreate(node, dtoName)) {
           return;
         }
 

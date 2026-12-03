@@ -36,6 +36,7 @@ const dto2 = CreateUserDto.create({ email: '...' });
 
 - `new SomeDto(...)` inside `static create()` on the same `SomeDto` class — that **is** the factory implementation.
 - The internal `AbstractEntity.toDto()` uses `new dtoClass(this, options)` where `dtoClass` is a variable, not an identifier ending in `Dto` — not flagged.
+- A class named in the `allow` option (see Options).
 
 ## Autofix
 
@@ -49,7 +50,11 @@ const dto2 = CreateUserDto.create({ email: '...' });
 
 ## Options
 
-None.
+```jsonc
+"awesome-nest/no-dto-direct-instantiation": ["error", { "allow": ["PageDto", "PageMetaDto"] }]
+```
+
+- `allow` (`string[]`, default `[]`): class names the rule never reports, for both `new X(...)` and `plainToInstance(X, ...)`. Each entry is matched against the class identifier exactly, not as a pattern. Use it for a DTO meant to be built by its constructor, such as a pagination envelope assembled from DTOs that are already built, where `create()` would transform and validate them again.
 
 ## Scope in `recommended`
 
